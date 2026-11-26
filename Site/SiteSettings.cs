@@ -87,8 +87,8 @@ public class SiteSettingsSetup(IContentTypeService types, IDataTypeService dataT
         return ct;
     }
 
-    static Dictionary<string, object> Blocks(params Guid[] keys) =>
-        new() { ["blocks"] = keys.Select(k => new Dictionary<string, object> { ["contentElementTypeKey"] = k, ["forceHideContentEditorInOverlay"] = false }).ToList() };
+    public static Dictionary<string, object> Blocks(Guid key, string label) =>
+        new() { ["blocks"] = new List<Dictionary<string, object>> { new() { ["contentElementTypeKey"] = key, ["label"] = label, ["forceHideContentEditorInOverlay"] = false } } };
 
     async Task CreateTypes()
     {
@@ -97,16 +97,16 @@ public class SiteSettingsSetup(IContentTypeService types, IDataTypeService dataT
         var image = await DataTypeByEditor(Media);
 
         var link = await Make("siteLink", "Link", "icon-link", true, false, ("Content", Prop(text, "label", "Label")), ("Content", Prop(text, "link", "Link", "A page address such as /events/ or a full address https://...")));
-        var linkList = await MakeDataType("Link List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(link.Key));
+        var linkList = await MakeDataType("Link List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(link.Key, "{umbValue: label}"));
         var menu = await Make("menuItem", "Menu Item", "icon-navigation", true, false,
             ("Content", Prop(text, "label", "Label")),
             ("Content", Prop(text, "link", "Link", "Leave empty when this item has a dropdown.")),
             ("Content", Prop(linkList, "children", "Dropdown links", "Add links here to make this item a dropdown.")));
-        var menuList = await MakeDataType("Menu Item List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(menu.Key));
+        var menuList = await MakeDataType("Menu Item List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(menu.Key, "{umbValue: label}"));
         var network = await MakeDataType("Social Network", Drop, "Umb.PropertyEditorUi.Dropdown",
             new() { ["multiple"] = false, ["items"] = new List<string> { "facebook", "x", "instagram", "linkedin", "youtube" } });
         var social = await Make("socialLink", "Social Link", "icon-share", true, false, ("Content", Prop(network, "network", "Network")), ("Content", Prop(text, "url", "Address", "Full address of the profile, https://...")));
-        var socialList = await MakeDataType("Social Link List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(social.Key));
+        var socialList = await MakeDataType("Social Link List", Block, "Umb.PropertyEditorUi.BlockList", Blocks(social.Key, "{umbValue: network}"));
 
         await Make("siteSettings", "Site Settings", "icon-settings", false, true,
             ("Header", Prop(image, "logo", "Logo", "Used in the header and footer. Leave empty for the default logo.")),
