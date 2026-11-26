@@ -488,3 +488,4 @@ umbraco-package-schema.json
 /umbraco/Data/ContactSubmissions/
 /umbraco/Data/Submissions/
 /umbraco/Data/Outbox/
+/umbraco/Data/demo-users.txt
