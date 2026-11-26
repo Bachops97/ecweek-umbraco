@@ -8,17 +8,17 @@
 	<div class="container">
 		<form class="l-bar news" role="search" onsubmit="return false">
 			<input type="search" data-q placeholder="@ph" aria-label="Search news" />
-			<button type="submit" class="btn btn-blue">Search</button>
-			<label class="sel sort"><span>Sort by:</span>
+			<button type="submit" class="btn btn-blue">@Context.T("search", "Search")</button>
+			<label class="sel sort"><span>@Context.T("sortBy", "Sort by:")</span>
 				<select data-sort aria-label="Sort by">
-					<option value="">Default</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="az">A to Z</option>
+					<option value="">@Context.T("sortDefault", "Default")</option><option value="newest">@Context.T("sortNewest", "Newest first")</option><option value="oldest">@Context.T("sortOldest", "Oldest first")</option><option value="az">@Context.T("sortAz", "A to Z")</option>
 				</select>
 			</label>
 		</form>
 		<div class="l-grid" data-paged>
 			@foreach (var item in items) { ViewData["filterable"] = true; ViewData["horizontal"] = false; @await Html.PartialAsync("ItemCard", item) }
 		</div>
-		<p class="l-none" data-none hidden>No articles match your search.</p>
-		<div class="center"><button type="button" class="btn btn-blue" data-more>@(Model.Value<string>("loadMoreText") ?? "Load more")</button></div>
+		<p class="l-none" data-none hidden>@Context.T("noArticles", "No articles match your search.")</p>
+		<div class="center"><button type="button" class="btn btn-blue" data-more>@(Model.Value<string>("loadMoreText") ?? Context.T("loadMore", "Load more"))</button></div>
 	</div>
 </section>

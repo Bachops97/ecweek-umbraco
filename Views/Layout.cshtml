@@ -1,14 +1,29 @@
 ﻿@using Umbraco.Cms.Web.Common.PublishedModels;
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using Umbraco.Cms.Core.Models
+@using Umbraco.Cms.Core.Models.Blocks
+@using Umbraco.Cms.Core.Models.PublishedContent
 @{
 	Layout = null;
 	var path = Context.Request.Path.Value ?? "/";
+	var site = Context.Node();
 
 	// A link is "on" when we are on that page or anywhere beneath it (e.g. /events/some-event/ keeps "Events" lit).
-	bool On(string href) => href == "/" ? path == "/" : path.StartsWith(href, StringComparison.OrdinalIgnoreCase);
+	bool On(string href) => !string.IsNullOrWhiteSpace(href) && href.StartsWith("/") && (href == "/" ? path == "/" : path.StartsWith(href, StringComparison.OrdinalIgnoreCase));
 	string Cls(string href) => On(href) ? "active" : "";
-	string[] whoWeAre = { "/about-us/", "/about-the-organizers/", "/partners/", "/previous-editions/" };
-	string[] whereToGo = { "/events/", "/offers/" };
+	IEnumerable<BlockListItem> Items(string alias) => (IEnumerable<BlockListItem>?)site?.Value<BlockListModel>(alias) ?? Enumerable.Empty<BlockListItem>();
+	IEnumerable<BlockListItem> Kids(BlockListItem i) => (IEnumerable<BlockListItem>?)i.Content.Value<BlockListModel>("children") ?? Enumerable.Empty<BlockListItem>();
+	string V(BlockListItem i, string a) => i.Content.Value<string>(a) ?? "";
+	string Href(BlockListItem i, string a = "link") { var v = V(i, a); return string.IsNullOrWhiteSpace(v) ? "#" : v; }
+	bool Current(BlockListItem i) => Kids(i).Any(k => On(V(k, "link")));
+	string Network(BlockListItem i) { var o = i.Content.Value("network"); return (o is string x ? x : (o as System.Collections.IEnumerable)?.Cast<object>().FirstOrDefault()?.ToString()) ?? ""; }
+	var logo = site?.Value<MediaWithCrops>("logo")?.Url() ?? "/images/ecweek-logos.png";
+	var logoAlt = site?.Value<string>("logoAlt") ?? "Early Childhood Week";
+	var topLinks = Items("topLinks").ToList();
+	var mainNav = Items("mainNav").ToList();
+	var footerNav = Items("footerNav").ToList();
+	var langLabel = site?.Value<string>("languageLabel") ?? "";
+	var langLink = string.IsNullOrWhiteSpace(site?.Value<string>("languageLink")) ? "#" : site!.Value<string>("languageLink");
 }
 
 <!DOCTYPE HTML>
@@ -24,47 +39,42 @@
 	</head>
 
 	<body>
-		<!-- Header: green top bar + menu bar (links are static for now; later built from the content tree) -->
+		<!-- Header: green top bar + menu bar. Everything comes from Content -> Site Settings -->
 		<header class="site-header" id="siteHeader">
 			<div class="topbar">
 				<div class="topbar-inner">
-					<a href="#" lang="ar">عربي</a>
+					@if (langLabel != "") { <a href="@langLink" lang="ar">@langLabel</a> } else { <span></span> }
 					<div class="links">
-						<a href="/partner-with-us/">Partner with us</a>
-						<a href="/contact-us/">Contact us</a>
+						@foreach (var l in topLinks) { <a href="@Href(l)">@V(l, "label")</a> }
 					</div>
 				</div>
 			</div>
 			<div class="menu-bar">
 				<div class="menu-inner">
-					<a href="/" class="brand"><img src="/images/ecweek-logos.png" alt="Early Childhood Week 18.11 - 22.11. Led by Al Usra, part of wed, in collaboration with Abu Dhabi Early Childhood Authority, Year of Family" /></a>
+					<a href="/" class="brand"><img src="@logo" alt="@logoAlt" /></a>
 					<button class="hamburger" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="mainNav"><span></span><span></span><span></span></button>
 					<nav id="mainNav" class="main-nav" aria-label="Main">
 						<ul>
-							<li><a href="/" class="@Cls("/")" @Html.Raw(On("/") ? "aria-current=\"page\"" : "")>Home</a></li>
-							<li class="has-sub @(whoWeAre.Any(On) ? "current" : "")">
-								<button type="button" class="sub-toggle" aria-expanded="false">Who we are</button>
-								<ul class="sub">
-									<li><a href="/about-us/" class="@Cls("/about-us/")">About Early Childhood Week</a></li>
-									<li><a href="/about-the-organizers/" class="@Cls("/about-the-organizers/")">About the Organizers</a></li>
-									<li><a href="/partners/" class="@Cls("/partners/")">Partners</a></li>
-									<li><a href="/previous-editions/" class="@Cls("/previous-editions/")">Previous Editions</a></li>
-								</ul>
-							</li>
-							<li><a href="/resources/" class="@Cls("/resources/")">Resources</a></li>
-							<li class="has-sub @(whereToGo.Any(On) ? "current" : "")">
-								<button type="button" class="sub-toggle" aria-expanded="false">Where to go</button>
-								<ul class="sub">
-									<li><a href="/events/" class="@Cls("/events/")">Events</a></li>
-									<li><a href="/offers/" class="@Cls("/offers/")">Offers</a></li>
-								</ul>
-							</li>
-							<li><a href="/pledge-today/" class="@Cls("/pledge-today/")">Pledge today</a></li>
-							<li><a href="/content-hub/" class="@Cls("/content-hub/")">Content hub</a></li>
+							@foreach (var item in mainNav)
+							{
+								var kids = Kids(item).ToList();
+								if (kids.Any())
+								{
+									<li class="has-sub @(Current(item) ? "current" : "")">
+										<button type="button" class="sub-toggle" aria-expanded="false">@V(item, "label")</button>
+										<ul class="sub">
+											@foreach (var k in kids) { <li><a href="@Href(k)" class="@Cls(V(k, "link"))">@V(k, "label")</a></li> }
+										</ul>
+									</li>
+								}
+								else
+								{
+									<li><a href="@Href(item)" class="@Cls(V(item, "link"))" @Html.Raw(On(V(item, "link")) ? "aria-current=\"page\"" : "")>@V(item, "label")</a></li>
+								}
+							}
 							<li class="mobile-only divider"></li>
-							<li class="mobile-only lang"><button type="button" class="sub-toggle lang-toggle">English</button></li>
-							<li class="mobile-only"><a href="/partner-with-us/" class="@Cls("/partner-with-us/")">Partner with us</a></li>
-							<li class="mobile-only"><a href="/contact-us/" class="@Cls("/contact-us/")">Contact us</a></li>
+							@if (langLabel != "") { <li class="mobile-only lang"><button type="button" class="sub-toggle lang-toggle">@(langLabel == "عربي" ? "English" : langLabel)</button></li> }
+							@foreach (var l in topLinks) { <li class="mobile-only"><a href="@Href(l)" class="@Cls(V(l, "link"))">@V(l, "label")</a></li> }
 						</ul>
 					</nav>
 				</div>
@@ -73,47 +83,35 @@
 
 		@RenderBody()
 
-		<!-- Footer -->
+		<!-- Footer (from Site Settings) -->
 		<footer class="site-footer">
 			<div class="container">
 				<div class="f-top">
-					<a href="/" class="brand"><img src="/images/ecweek-logos.png" alt="Early Childhood Week" /></a>
+					<a href="/" class="brand"><img src="@logo" alt="@logoAlt" /></a>
 					<div class="f-follow">
-						<span>Follow us:</span>
+						<span>@(site?.Value<string>("followLabel"))</span>
 						<div class="f-social">
-							<a href="#" aria-label="Facebook"><img src="/images/icons/facebook.png" alt="" /></a>
-							<a href="#" aria-label="X"><img src="/images/icons/x.png" alt="" /></a>
-							<a href="#" aria-label="Instagram"><img src="/images/icons/instagram.png" alt="" /></a>
-							<a href="#" aria-label="LinkedIn"><img src="/images/icons/linkedin.png" alt="" /></a>
-							<a href="#" aria-label="YouTube"><img src="/images/icons/youtube.png" alt="" /></a>
+							@foreach (var so in Items("socialLinks")) { var n = Network(so); <a href="@Href(so, "url")" aria-label="@n" target="_blank" rel="noopener"><img src="/images/icons/@(n).png" alt="" /></a> }
 						</div>
 					</div>
 				</div>
 				<nav class="f-nav" aria-label="Footer">
-					<div class="f-item"><a href="/">Home</a></div>
-					<div class="f-group">
-						<button type="button" class="f-toggle" aria-expanded="false">Who we are</button>
-						<ul>
-							<li><a href="/about-us/">About Early Childhood Week</a></li>
-							<li><a href="/about-the-organizers/">About the Organizers</a></li>
-							<li><a href="/partners/">Partners</a></li>
-							<li><a href="/previous-editions/">Previous Editions</a></li>
-						</ul>
-					</div>
-					<div class="f-item"><a href="/resources/">Resources</a></div>
-					<div class="f-group">
-						<button type="button" class="f-toggle" aria-expanded="false">Where to go</button>
-						<ul>
-							<li><a href="/events/">Events</a></li>
-							<li><a href="/offers/">Offers</a></li>
-						</ul>
-					</div>
-					<div class="f-item"><a href="/pledge-today/">Pledge today</a></div>
-					<div class="f-item"><a href="/content-hub/">Content hub</a></div>
-					<div class="f-item"><a href="/faq/">FAQ</a></div>
-					<div class="f-item"><a href="/contact-us/">Contact us</a></div>
+					@foreach (var item in footerNav)
+					{
+						var kids = Kids(item).ToList();
+						if (kids.Any())
+						{
+							<div class="f-group">
+								<button type="button" class="f-toggle" aria-expanded="false">@V(item, "label")</button>
+								<ul>
+									@foreach (var k in kids) { <li><a href="@Href(k)">@V(k, "label")</a></li> }
+								</ul>
+							</div>
+						}
+						else { <div class="f-item"><a href="@Href(item)">@V(item, "label")</a></div> }
+					}
 				</nav>
-				<div class="copy">&copy; @DateTime.Now.Year All rights reserved.</div>
+				<div class="copy">@((site?.Value<string>("copyright") ?? "").Replace("{year}", DateTime.Now.Year.ToString()))</div>
 			</div>
 		</footer>
 		<script src="/js/site.js" asp-append-version="true"></script>

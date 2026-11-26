@@ -15,7 +15,7 @@
 	var start = c.Value<DateTime>("startDate");
 	var hasDate = start > DateTime.MinValue;
 	var tag = alias == "eventItem" ? S("eventType") : alias == "offerItem" ? S("offerType") : S("category");
-	var btn = alias == "eventItem" ? "View event" : alias == "offerItem" ? (string.IsNullOrWhiteSpace(S("buttonText")) ? "View offer" : S("buttonText")) : "Read more";
+	var btn = alias == "eventItem" ? Context.T("viewEvent", "View event") : alias == "offerItem" ? (string.IsNullOrWhiteSpace(S("buttonText")) ? Context.T("viewOffer", "View offer") : S("buttonText")) : Context.T("readMore", "Read more");
 	var theme = alias == "articleItem" ? "blue" : alias == "offerItem" ? "blue" : "green";
 	var attrs = "";
 	if (filterable)

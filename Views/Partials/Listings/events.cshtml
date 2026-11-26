@@ -19,16 +19,16 @@
 	<div class="container">
 		<form class="l-bar" role="search" onsubmit="return false">
 			<input type="search" data-q placeholder="@ph" aria-label="Search events" />
-			<button type="submit" class="btn btn-green">Search</button>
+			<button type="submit" class="btn btn-green">@Context.T("search", "Search")</button>
 		</form>
 		<div class="l-filters">
-			<label class="sel"><select data-f="emirate" aria-label="Emirate"><option value="">Select Emirate</option>@foreach (var e in emirates) { <option>@e</option> }</select></label>
-			<label class="sel"><select data-f="date" aria-label="Date"><option value="">Select Date</option>@foreach (var d in dates) { <option value="@d.ToString("yyyy-MM-dd")">@d.ToString("ddd d MMM", CultureInfo.InvariantCulture)</option> }</select></label>
-			<label class="sel"><select data-f="partners" aria-label="Partner"><option value="">Select Partner</option>@foreach (var p in partners) { <option>@p</option> }</select></label>
-			<label class="sel"><select data-f="type" aria-label="Event type"><option value="">Select Event Type</option>@foreach (var t in types) { <option>@t</option> }</select></label>
+			<label class="sel"><select data-f="emirate" aria-label="Emirate"><option value="">@Context.T("selectEmirate", "Select Emirate")</option>@foreach (var e in emirates) { <option>@e</option> }</select></label>
+			<label class="sel"><select data-f="date" aria-label="Date"><option value="">@Context.T("selectDate", "Select Date")</option>@foreach (var d in dates) { <option value="@d.ToString("yyyy-MM-dd")">@d.ToString("ddd d MMM", CultureInfo.InvariantCulture)</option> }</select></label>
+			<label class="sel"><select data-f="partners" aria-label="Partner"><option value="">@Context.T("selectPartner", "Select Partner")</option>@foreach (var p in partners) { <option>@p</option> }</select></label>
+			<label class="sel"><select data-f="type" aria-label="Event type"><option value="">@Context.T("selectEventType", "Select Event Type")</option>@foreach (var t in types) { <option>@t</option> }</select></label>
 			<div class="view-toggle">
-				<button type="button" class="vt active" data-view="grid">Grid View @await Html.PartialAsync("Icon", "grid")</button>
-				<button type="button" class="vt" data-view="cal">Calendar View @await Html.PartialAsync("Icon", "calendar")</button>
+				<button type="button" class="vt active" data-view="grid">@Context.T("gridView", "Grid View") @await Html.PartialAsync("Icon", "grid")</button>
+				<button type="button" class="vt" data-view="cal">@Context.T("calendarView", "Calendar View") @await Html.PartialAsync("Icon", "calendar")</button>
 			</div>
 		</div>
 
@@ -36,8 +36,8 @@
 			<div class="l-grid" data-paged>
 				@foreach (var item in items) { ViewData["filterable"] = true; ViewData["horizontal"] = false; @await Html.PartialAsync("ItemCard", item) }
 			</div>
-			<p class="l-none" data-none hidden>No events match your search.</p>
-			<div class="center"><button type="button" class="btn btn-green" data-more>@(Model.Value<string>("loadMoreText") ?? "Load more events")</button></div>
+			<p class="l-none" data-none hidden>@Context.T("noEvents", "No events match your search.")</p>
+			<div class="center"><button type="button" class="btn btn-green" data-more>@(Model.Value<string>("loadMoreText") ?? Context.T("loadMoreEvents", "Load more events"))</button></div>
 		</div>
 
 		<div class="view view-cal" hidden>
@@ -46,18 +46,18 @@
 					@foreach (var d in dayChips) { <button type="button" class="day" data-day="@d.ToString("yyyy-MM-dd")">@d.ToString("ddd", CultureInfo.InvariantCulture) @d.Day</button> }
 				</aside>
 				<div class="cal-main">
-					<h3 class="cal-h">Upcoming events</h3>
+					<h3 class="cal-h">@Context.T("upcomingEvents", "Upcoming events")</h3>
 					<div class="l-list">
 						@foreach (var item in upcoming) { ViewData["filterable"] = true; ViewData["horizontal"] = true; @await Html.PartialAsync("ItemCard", item) }
 					</div>
 					@if (past.Any())
 					{
-						<h3 class="cal-h">Past events</h3>
+						<h3 class="cal-h">@Context.T("pastEvents", "Past events")</h3>
 						<div class="l-list">
 							@foreach (var item in past) { ViewData["filterable"] = true; ViewData["horizontal"] = true; @await Html.PartialAsync("ItemCard", item) }
 						</div>
 					}
-					<p class="l-none" data-none-cal hidden>No events on this day.</p>
+					<p class="l-none" data-none-cal hidden>@Context.T("noEventsOnDay", "No events on this day.")</p>
 				</div>
 			</div>
 		</div>
